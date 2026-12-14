@@ -1,5 +1,12 @@
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, map, Observable, of, Subject } from 'rxjs';
+import {
+  BehaviorSubject,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  Subject,
+} from 'rxjs';
 import { AppConstants } from '../constants/app.constants';
 import {
   Answer,
@@ -10,6 +17,7 @@ import { ApiService } from './api.service';
 import { SubmissionExam } from '../models/submissionExam.model';
 import { ResultExam } from '../models/resultExam.model';
 import { Router } from '@angular/router';
+import { QuestionService } from './question.service';
 
 @Injectable({
   providedIn: 'root',
@@ -17,6 +25,7 @@ import { Router } from '@angular/router';
 export class ExamService {
   private apiService = inject(ApiService);
   private router = inject(Router);
+  private questionService = inject(QuestionService);
 
   exercise_mode = AppConstants.STUDY;
   step_4: number = 4; /*Show ket qua*/
@@ -67,6 +76,12 @@ export class ExamService {
 
   currentMultiplier: number = 1;
 
+  /* Đã nộp bài: cho phép rời trang thi mà không cần xác nhận */
+  isExamSubmitted: boolean = false;
+
+  /* Request lấy đề dùng chung, để sidebar và nội dung nhận cùng một đề */
+  private examQuestionsRequest$: Observable<Question[]> | undefined;
+
   setCurrentPart(part: number) {
     this.currentPartSubject.next(part);
   }
@@ -77,6 +92,13 @@ export class ExamService {
 
   getExerciseMode() {
     return this.exercise_mode;
+  }
+
+  /* Bỏ đề đã lưu để lần thi tiếp theo lấy đề ngẫu nhiên mới */
+  startNewExam(multiplier: number) {
+    localStorage.removeItem(`list-exam-question-${multiplier}`);
+    this.examQuestionsRequest$ = undefined;
+    this.refreshTempListAnswered();
   }
 
   loadExamQuestions(multiplier: number): Observable<Question[]> {
@@ -90,15 +112,21 @@ export class ExamService {
 
       return of(questions);
     }
-    return this.apiService.getExamQuestions(multiplier).pipe(
-      map((data) => {
-        localStorage.setItem(
-          `list-exam-question-${multiplier}`,
-          JSON.stringify(data),
-        );
-        return data;
-      }),
-    );
+    this.examQuestionsRequest$ ??= this.apiService
+      .getExamQuestions(multiplier)
+      .pipe(
+        map((data) => {
+          localStorage.setItem(
+            `list-exam-question-${multiplier}`,
+            JSON.stringify(data),
+          );
+          return data;
+        }),
+        shareReplay(1),
+      );
+
+    // Mỗi component giữ một bản sao riêng, giống khi đọc từ localStorage
+    return this.examQuestionsRequest$.pipe(map((data) => structuredClone(data)));
   }
 
   getCurrentQuestion(
@@ -193,6 +221,8 @@ export class ExamService {
 
   refreshTempListAnswered() {
     localStorage.removeItem('list-exam-quiz-state');
+    this.listQuizState = [];
+    this.changedQuizStateSubject.next(false);
     this.resetExamAnswers();
   }
 
@@ -240,6 +270,7 @@ export class ExamService {
           console.log('response', response);
 
           this.saveHistoryExam(response);
+          this.isExamSubmitted = true;
           this.navigateExamReview();
           //this.resetExamAnswers();
         },
@@ -310,6 +341,18 @@ export class ExamService {
     } else {
       return;
     }
+  }
+
+  /* Lấy đúng các câu của bài thi được xem lại, theo thứ tự trong đề */
+  loadReviewQuestions(result: ResultExam): Observable<Question[]> {
+    return this.questionService.loadQuestionByChapterID().pipe(
+      map((questions) => {
+        const byNumber = new Map(questions.map((q) => [q.questionNumber, q]));
+        return result.questionIds
+          .map((id) => byNumber.get(id))
+          .filter((q): q is Question => q !== undefined);
+      }),
+    );
   }
 
   navigateExamReview() {

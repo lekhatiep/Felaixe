@@ -1,4 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ExamService } from '../../services/exam.service';
 import { ResultExam } from '../../models/resultExam.model';
 
@@ -11,6 +12,7 @@ import { ResultExam } from '../../models/resultExam.model';
 })
 export class PracticeTestResultComponent implements OnInit {
   private examService = inject(ExamService);
+  private route = inject(ActivatedRoute);
 
   listResult: ResultExam[] = [];
   newestResult!: ResultExam;
@@ -20,7 +22,9 @@ export class PracticeTestResultComponent implements OnInit {
     this.listResult = this.examService.loadHistoryExam();
     if (this.listResult) {
       this.listResult = [...this.listResult].reverse();
-      this.newestResult = this.listResult[0];
+      const id = Number(this.route.snapshot.paramMap.get('id'));
+      this.newestResult =
+        this.listResult.find((r) => r.id === id) ?? this.listResult[0];
       this.dateTimeSpentStr = this.formatDuration(this.newestResult.durationSeconds);
     }
   }

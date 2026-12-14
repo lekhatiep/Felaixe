@@ -31,46 +31,53 @@
     }
   </div>
   <div class="sidebar-section sidebar-search-wrapper">
-    <div class="search-header">
-      <h3 class="sidebar-title sidebar-section-title">
-        <i class="fas fa-search"></i>
-        Tìm kiếm câu hỏi
-      </h3>
+    <label class="search-label" for="questionSearch">Tìm kiếm câu hỏi</label>
+    <div
+      class="search-box"
+      matAutocompleteOrigin
+      #searchOrigin="matAutocompleteOrigin"
+    >
+      <mat-icon class="search-box-icon">search</mat-icon>
+      <input
+        id="questionSearch"
+        class="search-box-input"
+        type="text"
+        placeholder="Nhập từ khóa hoặc số câu"
+        autocomplete="off"
+        [formControl]="searchControl"
+        [matAutocomplete]="auto"
+        [matAutocompleteConnectedTo]="searchOrigin"
+      />
+      @if (searchControl.value) {
+        <button
+          type="button"
+          class="search-box-clear"
+          aria-label="Xóa từ khóa"
+          (click)="clearSearch()"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      }
     </div>
-    <div class="search-wrapper">
-      <mat-form-field>
-        <input
-          class="search-input-modern custom-input-element"
-          type="text"
-          matInput
-          [formControl]="searchControl"
-          [matAutocomplete]="auto"
-        />
-      </mat-form-field>
-      <mat-autocomplete
-       panelClass="custom-autocomplete-panel"
-        #auto="matAutocomplete"
-        (optionSelected)="onQuestionSelected($event.option.value)"
-        [displayWith]="displayFn"
-      >
-        @for (q of filteredQuestion$ | async; track q) {
-          <mat-option [value]="q">
-            <div class="question-option-filter">
-              <span class="question-number-filter"> Câu {{ q.questionNumber }} </span>
-
-              <span class="question-content-filter">
-                {{ q.content }}
-              </span>
-            </div>
-          </mat-option>
+    <mat-autocomplete
+      class="question-search-panel"
+      #auto="matAutocomplete"
+      (optionSelected)="onQuestionSelected($event.option.value)"
+      [displayWith]="displayFn"
+    >
+      @for (q of filteredQuestion$ | async; track q.questionNumber) {
+        <mat-option [value]="q">
+          <div class="question-option-filter">
+            <span class="question-number-filter">Câu {{ q.questionNumber }}</span>
+            <span class="question-content-filter">{{ q.content }}</span>
+          </div>
+        </mat-option>
+      } @empty {
+        @if (searchControl.value) {
+          <mat-option disabled>Không tìm thấy câu hỏi phù hợp</mat-option>
         }
-      </mat-autocomplete>
-      <span class="search-icon">
-        <mat-icon>search</mat-icon>
-      </span>
-    </div>
-    <!-- Kết quả tìm kiếm - Overlay hiện đè lên danh sách câu hỏi -->
-    <div id="searchResults" class="search-results-overlay"></div>
+      }
+    </mat-autocomplete>
   </div>
 
   <div class="sidebar-section">
