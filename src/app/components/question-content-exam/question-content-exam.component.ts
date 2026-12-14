@@ -123,6 +123,18 @@ export class QuestionContentExamComponent {
         this.isEndExam = rs;
       });
 
+    if (this.mode === 'review') {
+      if (this.resultExamItem) {
+        this.examService
+          .loadReviewQuestions(this.resultExamItem)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((questions) => {
+            this.listQuestion = questions;
+          });
+      }
+      return;
+    }
+
     this.examService.multiplierExam$
       .pipe(takeUntilDestroyed(this.destroyRef), distinctUntilChanged())
       .subscribe((multiplier) => {
@@ -134,6 +146,7 @@ export class QuestionContentExamComponent {
     this.index++;
     this.currentQuestion = this.listQuestion[this.index];
     this.currentQuestion.source = this.sourceComponent;
+    this.showSelectedAnswer(this.currentQuestion);
     this.isCorrect = null;
     //this.examService.setSelectedQuestionNumber(this.currentQuestion.questionNumber);
     this.examService.setCurrentQuestion(this.currentQuestion);
@@ -147,11 +160,21 @@ export class QuestionContentExamComponent {
     }
     this.currentQuestion = this.listQuestion[this.index];
     this.currentQuestion.source = this.sourceComponent;
+    this.showSelectedAnswer(this.currentQuestion);
     this.isCorrect = null;
     //this.examService.setSelectedQuestionNumber(this.currentQuestion.questionNumber);
     this.examService.setCurrentQuestion(this.currentQuestion);
     this.hideNextBtn = this.index === this.listQuestion.length - 1;
     this.hidePrevBtn = this.index === 0;
+  }
+
+  /* Hiện lại đáp án đã chọn khi chuyển câu bằng nút Câu trước / Câu tiếp */
+  private showSelectedAnswer(question: Question) {
+    const number = question.questionNumber;
+    this.selectedAnswerId =
+      (this.mode === 'review'
+        ? this.resultExamItem?.answers[number]
+        : this.examService.getQuizState(number)?.answerId) ?? 0;
   }
 
   loadQuestion(multiplier: number) {

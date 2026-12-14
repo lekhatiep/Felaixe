@@ -28,3 +28,14 @@ body { margin: 0; font-family:Arial --important;  }
     color: #e2e8f0; 
 }
 .text-secondary { color: var(--text-secondary); }
+
+/* Danh sách gợi ý của ô tìm kiếm câu hỏi (nằm trong overlay của CDK) */
+div.mat-mdc-autocomplete-panel.question-search-panel {
+  margin-top: 6px;
+  max-height: 340px;
+  padding: 4px 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-white);
+  box-shadow: var(--shadow-lg);
+}

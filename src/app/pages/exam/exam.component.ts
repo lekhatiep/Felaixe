@@ -42,11 +42,10 @@ export class ExamComponent implements OnInit, HasUnsavedChanges {
   step_3: number = 3; /*Chon lam bai*/
   step_4: number = 4; /*Show ket qua*/
 
-  message = '';
-
   ngOnInit(): void {
     console.log('step' + this.step);
 
+    this.examService.isExamSubmitted = false;
     //this.step = 1;
     this.examService.setCurrentPart(1);
 
@@ -79,14 +78,9 @@ export class ExamComponent implements OnInit, HasUnsavedChanges {
     }
   }
 
-  receiveMessage(msg: string) {
-    console.log('back');
-    this.message = msg;
-  }
-
   canLeave(): Observable<boolean> {
     
-    if (this.step !== this.step_3) {
+    if (this.step !== this.step_3 || this.examService.isExamSubmitted) {
       return of(true);
     }
 

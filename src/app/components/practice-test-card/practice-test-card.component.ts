@@ -17,6 +17,7 @@ export class PracticeTestCardComponent {
   @Input({required: true}) multiplier: number = 1;
   
   nextStep(){
+    this.examService.startNewExam(this.multiplier);
     this.examService.setCurrentPart(3)
     this.examService.setMultiplierExam(this.multiplier);
   }

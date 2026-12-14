@@ -1,4 +1,5 @@
-import { Component, inject, Input, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, Input, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExamService } from '../../services/exam.service';
 import { MatIcon } from '@angular/material/icon';
 
@@ -12,14 +13,22 @@ import { MatIcon } from '@angular/material/icon';
 export class PracticeTestProgressComponent implements OnInit {
   @Input() isStarted: boolean = false;
   private examService = inject(ExamService);
+  private destroyRef = inject(DestroyRef);
   displayTimer: string = '';
   widthProgress: number = 100;
   isDanger: boolean = false;
+  answeredCount: number = 0;
+  totalQuestions: number = this.examService.currentMultiplier * 30;
   countDownTimerID: number = 0;
 
   ngOnInit(): void {
     if (this.isStarted == true) {
     }
+    this.examService.changedQuizState$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.answeredCount = this.examService.loadQuizStateAns().length;
+      });
     this.timer(1800); // 30p * 60
   }
 

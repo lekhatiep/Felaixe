@@ -142,11 +142,13 @@ export class SideBarExamComponent {
         }
       });
 
-    this.examService.multiplierExam$
-      .pipe(takeUntilDestroyed(this.destroyRef), distinctUntilChanged())
-      .subscribe((multiplier) => {
-        this.loadExamQuestion(multiplier);
-      });
+    if (this.mode !== 'review') {
+      this.examService.multiplierExam$
+        .pipe(takeUntilDestroyed(this.destroyRef), distinctUntilChanged())
+        .subscribe((multiplier) => {
+          this.loadExamQuestion(multiplier);
+        });
+    }
 
     this.currentIndex = this.examService.getCurrentIndex();
   }
@@ -285,27 +287,18 @@ export class SideBarExamComponent {
   }
 
   fillAnswered(resultExamItem: ResultExam) {
-    const storedQuestions = localStorage.getItem('list-question');
-    if (storedQuestions) {
-      const listQuestionLocal: Question[] = JSON.parse(storedQuestions);
+    // Bỏ câu đang chọn từ lúc thi, tránh hiện lại dữ liệu cũ
+    this.examService.currentQuestionSelectedSubject.next(undefined);
 
-      const listQuestionExamReview = listQuestionLocal.filter((question) =>
-        resultExamItem.questionIds.includes(question.questionNumber),
-      );
-
-      listQuestionExamReview.map((q) => {
-        const correctQuestion = resultExamItem.correctQuestionIds.find(
-          (qNumber) => q.questionNumber == qNumber,
-        );
-        if (correctQuestion) {
-          q.state = 'correct';
-        } else {
-          q.state = 'incorrect';
+    this.examService
+      .loadReviewQuestions(resultExamItem)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((questions) => {
+        this.listQuestion = questions;
+        // selectQuestion cũng tô màu đúng/sai cho toàn bộ danh sách
+        if (questions.length > 0) {
+          this.selectQuestion(questions[0]);
         }
       });
-
-      this.listQuestion = listQuestionExamReview;
-      this.selectQuestion(this.listQuestion[0]);
-    }
   }
 }

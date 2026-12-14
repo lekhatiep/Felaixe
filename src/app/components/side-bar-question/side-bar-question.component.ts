@@ -19,7 +19,6 @@ import {
 } from '@angular/forms';
 import { AsyncPipe, CommonModule } from '@angular/common';
 import { MatSelectModule } from '@angular/material/select';
-import { MatFormFieldModule } from '@angular/material/form-field';
 
 import { Chapter } from '../question-container/model/chapter.model';
 import { MatIconModule } from '@angular/material/icon';
@@ -31,7 +30,6 @@ import {
 } from '../question-card/model/question.model';
 import { ApiService } from '../../services/api.service';
 import { distinctUntilChanged, map, Observable, startWith } from 'rxjs';
-import { MatInputModule } from '@angular/material/input';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 
 @Component({
@@ -39,11 +37,9 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
   standalone: true,
   imports: [
     MatSelectModule,
-    MatFormFieldModule,
     ReactiveFormsModule,
     MatIconModule,
     CommonModule,
-    MatInputModule,
     MatAutocompleteModule,
     AsyncPipe,
   ],
@@ -189,24 +185,13 @@ export class SideBarQuestionComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((data) => {
         this.listQuestion = data;
+        this.listQuizState = this.questionService.loadQuizStateAns();
+
+        // selectQuestion cũng cập nhật state cho toàn bộ danh sách
+        if (this.listQuestion.length > 0) {
+          this.selectQuestion(this.listQuestion[0]);
+        }
       });
-
-    this.listQuestion.map((q) => ({
-      ...q,
-      state: 'default',
-    }));
-
-    this.listQuizState = this.questionService.loadQuizStateAns();
-
-    this.listQuestion.map((q) => {
-      const qs = this.listQuizState.find(
-        (qs) => qs.questionNumber == q.questionNumber,
-      );
-      if (qs) {
-        q.state = qs.isCorrect ? 'correct' : 'incorrect';
-      }
-    });
-    this.selectQuestion(this.listQuestion[0]);
   }
 
   selectQuestion(selectQuestion: Question) {
@@ -243,8 +228,12 @@ export class SideBarQuestionComponent implements OnInit {
   }
 
   onQuestionSelected(question: Question) {
-    console.log(question);
     this.selectQuestion(question);
+    this.clearSearch();
+  }
+
+  clearSearch() {
+    this.searchControl.setValue('');
   }
 
   displayFn(question: Question): string {
@@ -252,7 +241,10 @@ export class SideBarQuestionComponent implements OnInit {
   }
 
   private _filterQuestion(content: string) : Question[]{
-    const filterValue = content.toLowerCase();
+    const filterValue = content.trim().toLowerCase();
+    if (!filterValue) {
+      return [];
+    }
     return this.listQuestion.filter(q=> q.content.toLowerCase().includes(filterValue) || q.questionNumber === +filterValue)
   }
 
